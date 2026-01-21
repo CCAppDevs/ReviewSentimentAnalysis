@@ -10,7 +10,9 @@ using System.Threading.Tasks;
 
 namespace DataProcessing
 {
-    public class ReviewSentiment
+    public class ReviewSentiment<T, K>
+        where T : class
+        where K : class, new()
     {
         protected MLContext _ctx { get; set; }
         private string _dataPath { get; set; }
@@ -18,9 +20,9 @@ namespace DataProcessing
         private IDataView _trainingData { get; set; }
         private IEstimator<ITransformer> _pipeline { get; set; }
         private ITransformer _trainedModel { get; set; }
-        private PredictionEngine<ReviewInput, ReviewOutput> _predictionEngine { get; set; }
+        private PredictionEngine<T, K> _predictionEngine { get; set; }
 
-        public ReviewSentiment(string dataPath, bool hasHeader)
+        public ReviewSentiment(string dataPath, bool hasHeader, string sourceColumn)
         {
             //Step 1. Create an ML Context
             _ctx = new MLContext();
@@ -31,7 +33,7 @@ namespace DataProcessing
             _trainingData = LoadData(dataPath, hasHeader);
 
             //Step 3. Build your data processing and training pipeline
-            _pipeline = BuildPipeline();
+            _pipeline = BuildPipeline(sourceColumn);
 
             //Step 4. Train your model
             _trainedModel = TrainModel(_trainingData);
@@ -40,16 +42,16 @@ namespace DataProcessing
             _predictionEngine = GetPredictionEngine(_trainedModel);
         }
 
-        private PredictionEngine<ReviewInput, ReviewOutput> GetPredictionEngine(ITransformer trainedModel)
+        private PredictionEngine<T, K> GetPredictionEngine(ITransformer trainedModel)
         {
             return _ctx.Model
-                .CreatePredictionEngine<ReviewInput, ReviewOutput>(trainedModel);
+                .CreatePredictionEngine<T, K>(trainedModel);
         }
 
-        private IEstimator<ITransformer> BuildPipeline()
+        private IEstimator<ITransformer> BuildPipeline(string source)
         {
             return _ctx.Transforms.Text
-                .FeaturizeText("Features", nameof(ReviewInput.Review))
+                .FeaturizeText("Features", source)
                 .Append(_ctx.BinaryClassification.Trainers
                     .LbfgsLogisticRegression("Label", "Features"));
         }
@@ -61,7 +63,7 @@ namespace DataProcessing
             _hasHeader = hasHeader;
 
             return _trainingData = _ctx.Data
-                .LoadFromTextFile<ReviewInput>(_dataPath, hasHeader: _hasHeader);
+                .LoadFromTextFile<T>(_dataPath, hasHeader: _hasHeader);
         }
 
         public ITransformer TrainModel(IDataView trainingData)
@@ -69,7 +71,7 @@ namespace DataProcessing
             return _pipeline.Fit(trainingData);
         }
 
-        public ReviewOutput Predict(ReviewInput input)
+        public K Predict(T input)
         {
             return _predictionEngine.Predict(input);
         }
