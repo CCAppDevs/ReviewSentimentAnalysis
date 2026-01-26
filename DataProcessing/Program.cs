@@ -22,18 +22,19 @@ var outputPath = Path.Combine(
     "Data",
     "Fixed");
 
-
+Console.WriteLine("Begin reading file");
 List<SteamModel> records;
 using (var reader = new StreamReader(inputPath))
 using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
 {
     records = csv.GetRecords<SteamModel>().ToList();
 }
+Console.WriteLine("Finished reading file into list");
 
+string connectionString = "Server=(localdb)\\mssqllocaldb;Database=SteamReviews;Trusted_Connection=True;";
+string destinationTableName = "reviews";
 
-string connectionString = "Your_SQL_Server_Connection_String";
-string destinationTableName = "YourDestinationTable";
-
+Console.WriteLine("Begin building datatable");
 // Convert List<DataRecord> to DataTable (a common approach)
 DataTable dataTable = new DataTable();
 // app_id,app_name,review_text,review_score,review_votes
@@ -53,19 +54,25 @@ foreach (var record in records)
         record.review_score,
         record.review_votes);
 }
+Console.WriteLine("Finished writing datatable");
 
+Console.WriteLine("Opening sql connection and writing to sql");
 // Perform the bulk copy operation
 using (SqlConnection connection = new SqlConnection(connectionString))
 {
     connection.Open();
-    using (SqlBulkCopy bulkCopy = new SqlBulkCopy(connection))
+    using (SqlBulkCopy bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.TableLock,
+    null))
     {
         bulkCopy.DestinationTableName = destinationTableName;
+        bulkCopy.BatchSize = 10_000;
+        bulkCopy.BulkCopyTimeout = 0;
 
-        // TODO: Map the columns from the source DataTable to the destination SQL table
-        bulkCopy.ColumnMappings.Add("FirstName", "FirstName");
-        bulkCopy.ColumnMappings.Add("LastName", "LastName");
-        bulkCopy.ColumnMappings.Add("Age", "Age");
+        bulkCopy.ColumnMappings.Add("app_id", "app_id");
+        bulkCopy.ColumnMappings.Add("app_name", "app_name");
+        bulkCopy.ColumnMappings.Add("review_text", "review_text");
+        bulkCopy.ColumnMappings.Add("review_score", "review_score");
+        bulkCopy.ColumnMappings.Add("review_votes", "review_votes");
 
         try
         {
@@ -84,7 +91,7 @@ using (SqlConnection connection = new SqlConnection(connectionString))
         }
     }
 }
-
+Console.WriteLine("Finished importing");
 
 // while processing lines
 // create new file
