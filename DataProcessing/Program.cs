@@ -12,7 +12,7 @@ using Microsoft.Data.SqlClient;
 
 string connectionString = "Server=(localdb)\\mssqllocaldb;Database=SteamReviews;Trusted_Connection=True;";
 string query = "SELECT " +
-    "top 10 " +
+    "top 1000 " +
     "app_id, " +
     "app_name, " +
     "review_text, " +
@@ -124,6 +124,7 @@ while (true)
 
     var prediction = sentiment.Predict(sampleStatement);
 
+    Console.WriteLine($"The text of: {sampleStatement.review_text}");
     Console.WriteLine($"The algorithim came up with a label of {prediction.Prediction}.");
     Console.WriteLine($"The algorithim came up with a score of {prediction.Score}.");
     Console.WriteLine($"The algorithim came up with a probabilty of {prediction.Probability}.");

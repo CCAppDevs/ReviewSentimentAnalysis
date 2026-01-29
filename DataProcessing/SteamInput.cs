@@ -16,15 +16,9 @@ namespace DataProcessing
         [LoadColumn(2)]
         public string review_text { get; set; }
         [LoadColumn(3)]
+        [ColumnName("Label")]
         public bool review_score { get; set; }
         [LoadColumn(4)]
-        [ColumnName("Label")]
-        public bool review_votes { get; set; }
+        public int review_votes { get; set; }
     }
 }
-
-//[LoadColumn(0)]
-//public string Review { get; set; }
-
-//[LoadColumn(1)]
-//public bool Label { get; set; }
